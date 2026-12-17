@@ -23,6 +23,9 @@ python3 render.py input.mp4 out/dets.pkl calibrations/<video>.json out/
 # 3. validation + summary + out/report.md
 python3 analyze.py out/ calibrations/<video>.json
 
+# 4. licence plates (only with the user's approval)
+python3 plates.py input.mp4 out/samples.csv out/
+
 # add the original audio back
 ffmpeg -i out/annotated.mp4 -i input.mp4 -map 0:v -map 1:a? -c:v libx264 -crf 20 \
   -pix_fmt yuv420p -c:a copy final.mp4
@@ -49,7 +52,10 @@ measured distance on the road, speeds are estimates (about ±20%).
    blurry; or later, for plate reading. Uses `diagnose.py` + `enhance.py`.
 2. calibration + `detect.py` + `render.py` - done by the main session.
 3. `traffic-results-analyst` - after `render.py`. Uses `analyze.py`, explains failures,
-   writes the report; plates / make / model only after the user approves.
+   writes the report.
+4. `plate-reader` - only after the user approves plate reading. Uses `plates.py` (finds the
+   yellow plate per vehicle, aligns and median-stacks the 12 best frames) and reads what is
+   visible, marking unclear characters with `?`. Needs plates ≥30 px wide; ≥80 px to be reliable.
 
-Both run on the `sonnet` model and work from script output instead of raw files, to keep
+All run on the `sonnet` model and work from script output instead of raw files, to keep
 token use low.
