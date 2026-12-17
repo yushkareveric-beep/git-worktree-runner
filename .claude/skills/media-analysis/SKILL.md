@@ -9,8 +9,19 @@ Reply in Hebrew unless the user writes otherwise. Scripts live in `vehicle-speed
 (in an uploaded copy of this skill: `scripts/`). Agents are in `.claude/agents/` (uploaded copy:
 `agents/`; where subagents do not exist, follow that file's steps yourself).
 
+## 0. User preferences (set by the user - apply every time)
+- Answer: a short table, one row per identification: result + confidence score (%).
+- Proof: ONE summary image per analysis (all crops/enlargements on one sheet).
+- Plates: ask before reading, every time, offering "all vehicles" or "vehicles I choose"
+  (list the vehicles, e.g. "white Toyota / dark SUV"). Read only what the user approves.
+- Plates: always run the OCR double-check `plate_ocr.py IMAGE x1,y1,x2,y2 ...` next to
+  your visual reading. A character is certain only if your reading and the OCR consensus agree;
+  otherwise mark it `?` or give the visual reading with lower confidence.
+- Score guide: plate = share of characters certain (both agree) x clarity; make = logo visible 90-95,
+  design cues only 50-80; model = 85-95 with clear design cues, generation/trim lower.
+
 ## 1. Setup (once per session, ~1 min)
-`pip install -q ultralytics lap openvino pandas matplotlib tabulate`. The first detection
+`pip install -q ultralytics lap openvino pandas matplotlib tabulate fast-plate-ocr onnxruntime scikit-image`. The first detection
 run downloads `yolo26m.pt` (GitHub) and exports the OpenVINO model.
 
 ## 2. Classify the media
