@@ -26,6 +26,7 @@ python3 analyze.py out/ calibrations/<video>.json
 # 4. licence plates (only with the user's approval)
 python3 plates.py input.mp4 out/samples.csv out/
 python3 plate_ocr.py frame_or_photo.jpg x1,y1,x2,y2   # OCR double-check (fast-plate-ocr)
+python3 vehicle_card.py photo.jpg x1,y1,x2,y2 card.png --field "יצרן=Toyota|95%"   # per-vehicle summary card
 
 # any image or non-traffic video: general / specific detection + distance estimate
 python3 detect_media.py photo.jpg out_media/ [--classes person,car] [--occupants]
