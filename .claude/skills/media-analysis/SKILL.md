@@ -14,8 +14,9 @@ Reply in Hebrew unless the user writes otherwise. Scripts live in `vehicle-speed
 - Proof: ONE summary image per analysis (all crops/enlargements on one sheet).
 - Plates: ask before reading, every time, offering "all vehicles" or "vehicles I choose"
   (list the vehicles, e.g. "white Toyota / dark SUV"). Read only what the user approves.
-- Plates: always run the OCR double-check `plate_ocr.py IMAGE x1,y1,x2,y2 ...` next to
-  your visual reading. A character is certain only if your reading and the OCR consensus agree;
+- Plates: always run the OCR double-check `plate_ocr.py IMAGE --vehicle x1,y1,x2,y2 ...`
+  (vehicle boxes from objects.json: it finds, straightens and reads the plate; or give plate
+  boxes without --vehicle) next to your visual reading. A plate under 60 px wide is a hint only. A character is certain only if your reading and the OCR consensus agree;
   otherwise mark it `?` or give the visual reading with lower confidence.
 - Vehicle card (rule): for EVERY vehicle identified, send one card made with
   `python3 vehicle-speed/vehicle_card.py MEDIA x1,y1,x2,y2 OUT.png --title "..." --field "יצרן=...|95%" ...`

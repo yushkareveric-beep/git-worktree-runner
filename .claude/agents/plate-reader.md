@@ -21,6 +21,7 @@ If the task does not state that the user approved plate reading, stop and say so
    - Confidence per plate: high (≥80 px wide, all characters clear) / medium / low.
    - A row that is not a plate (reflection, sticker) → "false detection".
    - Double-check every plate with OCR: `python3 vehicle-speed/plate_ocr.py <frame.png> x1,y1,x2,y2`
+     (or `--vehicle` with the vehicle box; under 60 px wide the result is a hint only)
      (save the best frame first). Certain = your reading and the OCR consensus agree.
 4. Make/model from the same tile or one crop of the vehicle: brand, model, generation if
    visible, confidence, and the cue (logo, lights, shape).

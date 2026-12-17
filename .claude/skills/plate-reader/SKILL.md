@@ -13,9 +13,12 @@ Before reading any plate, ask: read plates of **all vehicles** or **the vehicles
 Read nothing until the user answers. Then read only the approved vehicles.
 
 ## 1. Photo
-1. Find vehicles: `python3 vehicle-speed/detect_media.py IMAGE OUT_DIR` → boxes in `objects.json`.
-2. For each approved vehicle, locate the plate box (yellow Israeli plate) and double-check with OCR:
-   `python3 vehicle-speed/plate_ocr.py IMAGE x1,y1,x2,y2` (several variants: clahe / green / deblur).
+1. Find vehicles: `python3 vehicle-speed/detect_media.py IMAGE OUT_DIR` → boxes in `objects.json`
+   (photos run 3 passes - 640, 1280, 1280 augmented - and merge them).
+2. For each approved vehicle: `python3 vehicle-speed/plate_ocr.py IMAGE --vehicle x1,y1,x2,y2`
+   finds the yellow plate (by its character edges), straightens it, reads 18 variants and votes.
+   If it finds no plate, give the plate box yourself (without --vehicle).
+   Under 60 px wide the output is a hint only; then say the plate is too small.
 3. Read the plate yourself from the crop. A character is certain only when your reading and the
    OCR consensus agree; `?` for every character you cannot see.
 
@@ -24,7 +27,7 @@ Read nothing until the user answers. Then read only the approved vehicles.
 2. `python3 vehicle-speed/plates.py VIDEO OUT_DIR/samples.csv OUT_DIR [--top N] [--tracks ids]`
    → `plates_sheet.png` (original | aligned median stack | contrast). View it once.
 3. If no plate is ≥30 px wide: report that the resolution is too low and ask for the original file.
-4. OCR double-check each plate on its best frame with `plate_ocr.py`.
+4. OCR double-check each plate on its best frame with `plate_ocr.py` (same rules).
 
 ## 3. Rules for readings
 - Israeli formats: `NN-NNN-NN` (7 digits) or `NNN-NN-NNN` (8). The format only places separators,

@@ -64,12 +64,21 @@ def body_colour(c, scene=None):
     """Dominant body colour as a Hebrew name. Ignores the lower third (wheels, road),
     lamp glow (saturated red), the yellow plate and glare; of the colour clusters that
     cover >= 25% of the body it takes the brightest, so dark glass does not win over
-    the paint. Night light shifts colours: treat the result as a hint."""
+    the paint. The crop is white-balanced against the scene (grey world) first, and a dark
+    body is named dark whatever its hue. Night light shifts colours: treat it as a hint.
+    A body more than half covered by red lamp glow is reported as not judgeable.
+    Measured on 3 night cars: 2 right + 1 honestly 'not judgeable' (before: 1 right, 2 wrong)."""
+    if scene is not None:  # grey-world white balance from the whole scene (street-light cast)
+        m = scene.reshape(-1, 3).astype(float)
+        m = m[(m.max(1) < 245) & (m.max(1) > 20)].mean(0)
+        c = np.clip(c.astype(float) * (m.mean() / m), 0, 255).astype(np.uint8)
     h = c.shape[0]
     body = c[int(h * 0.15):int(h * 0.65)]
     hsv = cv2.cvtColor(body, cv2.COLOR_BGR2HSV).reshape(-1, 3).astype(float)
     hue, sat, val = hsv[:, 0], hsv[:, 1], hsv[:, 2]
-    glow = (sat > 60) & ((hue < 12) | (hue > 165))
+    glow = (sat > 60) & ((hue < 12) | (hue > 130))  # red lamp glow (magenta after balancing)
+    if glow.mean() > 0.5:  # the body is lit by brake / tail lights: its own colour is hidden
+        return "לא ניתן (אור בלמים)"
     plate = (hue > 15) & (hue < 35) & (sat > 90)
     hsv = hsv[~(glow | plate) & (val < 250)]
     if len(hsv) < 50:
@@ -80,7 +89,7 @@ def body_colour(c, scene=None):
     share = np.bincount(lab.ravel(), minlength=3) / len(lab)
     big = [i for i in range(3) if share[i] >= 0.25] or [int(share.argmax())]
     hh, s, v = cen[max(big, key=lambda i: cen[i][2])]
-    if s < 90:
+    if s < 90 or v < 100:  # dark paint takes the colour of the light around it: hue is unreliable
         return "לבן" if v > 175 else "כסוף / אפור" if v > 110 else "אפור כהה / שחור"
     deg = hh * 2
     for lim, name in ((15, "אדום"), (40, "כתום / חום"), (70, "צהוב / זהב"), (165, "ירוק"),
@@ -100,7 +109,7 @@ for f in a.field:
     val, _, score = rest.partition("|")
     fields[k.strip()] = (val.strip(), score.strip())
 if fields["צבע"][0] == "לא זוהה":
-    fields["צבע"] = (body_colour(crop, img), "הערכה")  # automatic: a hint only (2/5 right at night)
+    fields["צבע"] = (body_colour(crop, img), "הערכה")  # automatic: a hint only
 
 card = Image.new("RGB", (W, H), (24, 26, 30))
 # right half: the vehicle

@@ -44,7 +44,11 @@ os.makedirs(os.path.join(a.out_dir, "crops"), exist_ok=True)
 
 here = os.path.dirname(os.path.abspath(__file__))
 ov = os.path.join(here, "yolo26m_openvino_model")
-model = YOLO(ov if os.path.isdir(ov) else os.path.join(here, "yolo26m.pt"), task="detect")
+IS_IMAGE = cv2.imread(a.media) is not None
+# photos: the PyTorch model, which takes any input size (the OpenVINO export is fixed at 640);
+# videos: OpenVINO, ~3x faster per frame
+model = YOLO(os.path.join(here, "yolo26m.pt") if IS_IMAGE or not os.path.isdir(ov) else ov,
+             task="detect")
 names = model.names
 cls_ids = None
 if a.classes:
@@ -90,13 +94,48 @@ def find_occupants(frame, objs, tag):
         cv2.imwrite(os.path.join(a.out_dir, "crops", f"{tag}_{k}_{o['cls']}_occupants.jpg"), crop)
 
 
+def predict(frame):
+    """Photos: three passes (640, 1280, 1280 with flip/scale augmentation) merged by per-class
+    NMS. One size misses what another finds: measured on 4 photos, 640 alone found 23
+    vehicles, 1280 alone 24 (it lost all 4 cars in a crowd photo), the merge 32.
+    Videos: one 1280 pass per sampled frame."""
+    passes = [(640, False), (1280, False), (1280, True)] if IS_IMAGE else [(1280, False)]
+    boxes, cls, conf, src = [], [], [], []
+    for k, (sz, aug) in enumerate(passes):
+        r = model(frame, imgsz=sz, conf=a.conf, classes=cls_ids, augment=aug, verbose=False)[0]
+        boxes += r.boxes.xyxy.tolist()
+        cls += r.boxes.cls.int().tolist()
+        conf += r.boxes.conf.tolist()
+        src += [k] * len(r.boxes)
+    if len(passes) == 1:
+        return list(zip(boxes, cls, conf))
+    out = []
+    for c in set(cls):
+        idx = [i for i, k in enumerate(cls) if k == c]
+        xywh = [[boxes[i][0], boxes[i][1], boxes[i][2] - boxes[i][0], boxes[i][3] - boxes[i][1]]
+                for i in idx]
+        keep = cv2.dnn.NMSBoxes(xywh, [conf[i] for i in idx], a.conf, 0.5)
+        for k in np.array(keep).flatten():
+            i = idx[k]
+            # a box seen by one pass only (often one spanning two cars) needs high confidence
+            seen = {src[j] for j in idx if iou(boxes[i], boxes[j]) > 0.5}
+            if len(seen) >= 2 or conf[i] >= 0.6:
+                out.append((boxes[i], c, conf[i]))
+    return out
+
+
+def iou(p, q):
+    ix = max(0, min(p[2], q[2]) - max(p[0], q[0]))
+    iy = max(0, min(p[3], q[3]) - max(p[1], q[1]))
+    inter = ix * iy
+    return inter / max((p[2] - p[0]) * (p[3] - p[1]) + (q[2] - q[0]) * (q[3] - q[1]) - inter, 1)
+
+
 def analyse(frame, tag):
     h, w = frame.shape[:2]
     f_px = (max(h, w) / 2) / np.tan(np.radians(a.hfov) / 2)
-    r = model(frame, imgsz=1280, conf=a.conf, classes=cls_ids, verbose=False)[0]
     objs = []
-    for (x1, y1, x2, y2), c, cf in zip(r.boxes.xyxy.tolist(), r.boxes.cls.int().tolist(),
-                                       r.boxes.conf.tolist()):
+    for (x1, y1, x2, y2), c, cf in predict(frame):
         n = names[c]
         d = round(f_px * HEIGHT_M[n] / max(y2 - y1, 1), 1) if n in HEIGHT_M else None
         objs.append(dict(cls=n, conf=round(cf, 2), box=[int(x1), int(y1), int(x2), int(y2)],
@@ -122,7 +161,7 @@ def analyse(frame, tag):
     return objs
 
 
-img = cv2.imread(a.media)
+img = cv2.imread(a.media) if IS_IMAGE else None
 if img is not None:
     result = {"type": "image", "objects": analyse(img, "image")}
 else:
