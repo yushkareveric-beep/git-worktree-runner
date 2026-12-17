@@ -19,6 +19,7 @@ import argparse
 import subprocess
 import tempfile
 import os
+from multiprocessing import Pool
 
 import cv2
 import numpy as np
@@ -51,8 +52,13 @@ clahe = cv2.createCLAHE(clipLimit=cfg["clahe"], tileGridSize=(8, 8)) if cfg["cla
 
 
 def enhance(frame):
-    if cfg["denoise"] > 0:
-        frame = cv2.fastNlMeansDenoisingColored(frame, None, cfg["denoise"], cfg["denoise"], 5, 15)
+    d = cfg["denoise"]
+    if 0 < d < 5:
+        # light noise: bilateral filter, ~2 ms/frame
+        frame = cv2.bilateralFilter(frame, 5, d * 7, 5)
+    elif d >= 5:
+        # heavy noise (night): non-local means with a small search window, ~120 ms/frame
+        frame = cv2.fastNlMeansDenoisingColored(frame, None, d, d, 3, 9)
     if a.upscale != 1.0:
         frame = cv2.resize(frame, None, fx=a.upscale, fy=a.upscale, interpolation=cv2.INTER_LANCZOS4)
     lab = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB)
@@ -67,22 +73,29 @@ def enhance(frame):
     return frame
 
 
+def frames(cap):
+    while True:
+        ok, f = cap.read()
+        if not ok:
+            return
+        yield f
+
+
 cap = cv2.VideoCapture(a.video_in)
 fps = cap.get(cv2.CAP_PROP_FPS)
+cv2.setNumThreads(1)  # parallelism comes from the process pool
 tmp = tempfile.mkdtemp()
 raw = os.path.join(tmp, "enh.mp4")
 out = None
 n = 0
-while True:
-    ok, f = cap.read()
-    if not ok:
-        break
-    f = enhance(f)
+pool = Pool(os.cpu_count())
+for f in pool.imap(enhance, frames(cap), chunksize=4):
     if out is None:
         out = cv2.VideoWriter(raw, cv2.VideoWriter_fourcc(*"mp4v"), fps, (f.shape[1], f.shape[0]))
     out.write(f)
     n += 1
 out.release()
+pool.close()
 
 vf = []
 if a.stabilize:

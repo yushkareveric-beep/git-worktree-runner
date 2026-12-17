@@ -3,3 +3,4 @@
 *.mp4
 *.mov
 out/
+yolo26m_openvino_model/

@@ -6,11 +6,13 @@ renders an annotated copy. Not part of `git gtr`; kept here as a standalone tool
 ## Pipeline
 
 ```bash
-pip install ultralytics lap opencv-python numpy
+pip install ultralytics lap opencv-python numpy openvino pandas matplotlib tabulate
 cd vehicle-speed
 
-# optional: improve the image first (keeps geometry, frame count and fps)
+# optional: measure image quality, improve it, check the effect on detection
+python3 diagnose.py input.mp4
 python3 enhance.py input.mp4 enhanced.mp4 --profile backlight
+python3 diagnose.py input.mp4 enhanced.mp4 --detect
 
 # 1. detect + track + camera-motion (downloads yolo26m.pt on first run)
 python3 detect.py input.mp4 out/dets.pkl <ref_frame>
@@ -18,10 +20,21 @@ python3 detect.py input.mp4 out/dets.pkl <ref_frame>
 # 2. speeds + annotated video + CSVs
 python3 render.py input.mp4 out/dets.pkl calibrations/<video>.json out/
 
+# 3. validation + summary + out/report.md
+python3 analyze.py out/ calibrations/<video>.json
+
 # add the original audio back
 ffmpeg -i out/annotated.mp4 -i input.mp4 -map 0:v -map 1:a? -c:v libx264 -crf 20 \
   -pix_fmt yuv420p -c:a copy final.mp4
 ```
+
+## Speed (4 CPU cores, 291 frames of 720p)
+
+| step | time |
+|---|---|
+| detect.py (OpenVINO, exported once on first run) | ~60 s (PyTorch: ~150 s) |
+| enhance.py backlight / rain / plates | ~10 s |
+| render.py + analyze.py | ~5 s |
 
 ## Calibration
 
@@ -30,10 +43,13 @@ on two lane lines one lane apart, at two dash starts two dash periods apart, plu
 lane width and dash period in metres, the kerb position and the valid zone. Without a
 measured distance on the road, speeds are estimates (about ±20%).
 
-## Agents
+## Agents (when each runs)
 
-- `.claude/agents/video-enhancer.md` - diagnoses and improves image quality, proves it
-  with before/after frames and detection metrics.
-- `.claude/agents/traffic-results-analyst.md` - validates and interprets `tracks.csv` /
-  `samples.csv`, writes the detailed report; reads plates / make / model only after the
-  user approves.
+1. `video-enhancer` - before detection, only when the video is dark, backlit, noisy or
+   blurry; or later, for plate reading. Uses `diagnose.py` + `enhance.py`.
+2. calibration + `detect.py` + `render.py` - done by the main session.
+3. `traffic-results-analyst` - after `render.py`. Uses `analyze.py`, explains failures,
+   writes the report; plates / make / model only after the user approves.
+
+Both run on the `sonnet` model and work from script output instead of raw files, to keep
+token use low.

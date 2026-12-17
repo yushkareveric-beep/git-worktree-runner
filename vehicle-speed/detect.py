@@ -7,17 +7,28 @@ and the homography mapping that frame onto the reference frame.
 import pickle
 import sys
 
+import os
+
 import cv2
 import numpy as np
-from ultralytics import YOLO
+from ultralytics import YOLO, settings
+
+settings.update({"sync": False})  # no analytics calls
 
 VIDEO_IN = sys.argv[1]
 OUT_PKL = sys.argv[2]
 REF_FRAME = int(sys.argv[3]) if len(sys.argv) > 3 else 282
 MODEL_PATH = "yolo26m.pt"
+# OpenVINO export runs ~3x faster on CPU than PyTorch; made once, then reused.
+OV_PATH = "yolo26m_openvino_model"
+if not os.path.isdir(OV_PATH):
+    try:
+        YOLO(MODEL_PATH).export(format="openvino", imgsz=1280, verbose=False)
+    except Exception as e:  # openvino not installed: fall back to PyTorch
+        print("OpenVINO export unavailable, using PyTorch:", e)
 VEHICLE_CLASSES = {2: "Car", 3: "Motorcycle", 5: "Bus", 7: "Truck"}
 
-model = YOLO(MODEL_PATH)
+model = YOLO(OV_PATH if os.path.isdir(OV_PATH) else MODEL_PATH, task="detect")
 cap = cv2.VideoCapture(VIDEO_IN)
 total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
