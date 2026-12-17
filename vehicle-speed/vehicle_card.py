@@ -9,7 +9,7 @@ per field: label, value and an optional confidence score (%). Default fields
 (shown even when not given, as "לא זוהה"): יצרן, לוחית, דגם, צבע, שנתון, סוג כלי.
 If no colour is given it is estimated from the body pixels and marked "הערכה": in
 testing at night it was right for 2 of 5 cars, so give the colour you see whenever possible.
-Every card carries "- סודי -" (bold) at the top centre and a confidentiality notice at the bottom centre.
+Every card carries "- סודי -" (bold, on a transparent band; output is RGBA PNG) at the top centre and a confidentiality notice at the bottom centre.
 """
 import argparse
 
@@ -129,12 +129,13 @@ for k in DEFAULT + [k for k in fields if k not in DEFAULT]:
     y += 70
 # confidentiality bands: "- סודי -" bold at top centre, notice at bottom centre
 TOP, BOT = 56, 50
-out = Image.new("RGB", (W, H + TOP + BOT), (40, 10, 12))
+out = Image.new("RGBA", (W, H + TOP + BOT), (0, 0, 0, 0))  # top band stays transparent
 out.paste(card, (0, TOP))
 d = ImageDraw.Draw(out)
-d.text((W // 2, TOP // 2), SECRET, font=ImageFont.truetype(FONT_B, 34), fill=(255, 90, 90),
+d.rectangle([0, H + TOP, W, H + TOP + BOT], fill=(40, 10, 12, 255))
+d.text((W // 2, TOP // 2), SECRET, font=ImageFont.truetype(FONT_B, 34), fill=(255, 90, 90, 255),
        anchor="mm", direction="rtl")
-d.text((W // 2, H + TOP + BOT // 2), NOTICE, font=ImageFont.truetype(FONT, 20), fill=(235, 235, 235),
+d.text((W // 2, H + TOP + BOT // 2), NOTICE, font=ImageFont.truetype(FONT, 20), fill=(235, 235, 235, 255),
        anchor="mm", direction="rtl")
 out.save(a.out)
 print(a.out, {k: v[0] for k, v in fields.items()})

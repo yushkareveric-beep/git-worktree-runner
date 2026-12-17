@@ -25,7 +25,7 @@ Reply in Hebrew unless the user writes otherwise. Scripts live in `vehicle-speed
   video, use the sharpest frame of the vehicle. Plates on the card only after the user approved.
 - When results are summarised in cards: send only the cards, with no tables or extra text
   around them (at most one line saying the cards are attached).
-- Every card shows "-  סודי  -" in bold at the top centre and, at the bottom centre, the notice
+- Every card shows "-  סודי  -" in bold at the top centre on a transparent background and, at the bottom centre, the notice
   "התוכן של המסמך מכיל מידע פרטי רגיש. אין להעבירו לגורם אחר, או לגורמי צד שלישי." (the script adds both).
 - Score guide: plate = share of characters certain (both agree) x clarity; make = logo visible 90-95,
   design cues only 50-80; model = 85-95 with clear design cues, generation/trim lower.
