@@ -27,7 +27,7 @@ python3 analyze.py out/ calibrations/<video>.json
 python3 plates.py input.mp4 out/samples.csv out/
 
 # any image or non-traffic video: general / specific detection + distance estimate
-python3 detect_media.py photo.jpg out_media/ [--classes person,car]
+python3 detect_media.py photo.jpg out_media/ [--classes person,car] [--occupants]
 
 # add the original audio back
 ffmpeg -i out/annotated.mp4 -i input.mp4 -map 0:v -map 1:a? -c:v libx264 -crf 20 \

@@ -1,6 +1,6 @@
 ---
 name: media-analysis
-description: Analyse a video or image the user sends - vehicle speed, licence plates, make/model, distance, counting, general or specific object detection, image enhancement. Use whenever a video or photo arrives with a question about what is in it, or the user types /media-analysis.
+description: Analyse a video or image the user sends - vehicle speed, licence plates, make/model, distance, counting, drivers / people inside vehicles, general or specific object detection, image enhancement. Use whenever a video or photo arrives with a question about what is in it, or the user types /media-analysis.
 ---
 
 # Media analysis router
@@ -31,8 +31,15 @@ needs plates or fine detail, say once that the original file would give better r
 | general detection / counting | any | `detect_media.py MEDIA OUT` (video: one frame per second) |
 | specific object ("red car", "person with bag") | any | `detect_media.py --classes <coco names>`, then view the annotated image or crops to check the attribute |
 | make / model | any | crops from `detect_media.py` or `plates_sheet.png`; confidence high/medium/low with the visual cue |
+| driver / people in a vehicle | any | `detect_media.py MEDIA OUT --occupants` (video: add `--every N`), then view the `*_occupants.jpg` crops of vehicles marked `occ:` and confirm each one yourself |
 | licence plate | video | ask approval first → `render.py` output → `plate-reader` agent |
 | licence plate | image | ask approval first → crop the yellow plate, enlarge, read; `?` for unclear characters |
+
+People in vehicles: report presence, count, position (driver seat / passenger / rider) and
+visible behaviour the user asks about (e.g. phone in hand, seatbelt) only. Never identify who a
+person is, never describe facial features for identification, never match faces to names or
+photos. Detections are heuristic: posters, reflections and headrests cause false positives, and
+tinted or glaring glass hides people - report "not visible" rather than "empty".
 
 Plates are personal data: always get explicit approval in the chat before reading them, keep
 them in local files, never look them up or send them anywhere.
