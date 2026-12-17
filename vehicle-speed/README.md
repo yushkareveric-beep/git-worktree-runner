@@ -26,6 +26,9 @@ python3 analyze.py out/ calibrations/<video>.json
 # 4. licence plates (only with the user's approval)
 python3 plates.py input.mp4 out/samples.csv out/
 
+# any image or non-traffic video: general / specific detection + distance estimate
+python3 detect_media.py photo.jpg out_media/ [--classes person,car]
+
 # add the original audio back
 ffmpeg -i out/annotated.mp4 -i input.mp4 -map 0:v -map 1:a? -c:v libx264 -crf 20 \
   -pix_fmt yuv420p -c:a copy final.mp4
@@ -59,3 +62,15 @@ measured distance on the road, speeds are estimates (about ±20%).
 
 All run on the `sonnet` model and work from script output instead of raw files, to keep
 token use low.
+
+## Using it from other chats
+
+See `USAGE_HE.md`. Build the claude.ai skill upload with:
+
+```bash
+Z=$(mktemp -d)/media-analysis; mkdir -p $Z/scripts/calibrations $Z/agents
+cp .claude/skills/media-analysis/SKILL.md vehicle-speed/USAGE_HE.md $Z/
+cp vehicle-speed/*.py $Z/scripts/; cp vehicle-speed/calibrations/*.json $Z/scripts/calibrations/
+cp .claude/agents/*.md $Z/agents/
+(cd $(dirname $Z) && zip -qr media-analysis.zip media-analysis)
+```

@@ -1,0 +1,62 @@
+---
+name: media-analysis
+description: Analyse a video or image the user sends - vehicle speed, licence plates, make/model, distance, counting, general or specific object detection, image enhancement. Use whenever a video or photo arrives with a question about what is in it, or the user types /media-analysis.
+---
+
+# Media analysis router
+
+Reply in Hebrew unless the user writes otherwise. Scripts live in `vehicle-speed/`
+(in an uploaded copy of this skill: `scripts/`). Agents are in `.claude/agents/` (uploaded copy:
+`agents/`; where subagents do not exist, follow that file's steps yourself).
+
+## 1. Setup (once per session, ~1 min)
+`pip install -q ultralytics lap openvino pandas matplotlib tabulate`. The first detection
+run downloads `yolo26m.pt` (GitHub) and exports the OpenVINO model.
+
+## 2. Classify the media
+- **Traffic video**: a road with moving vehicles.
+- **Other video**: anything else (people, animals, a parking lot, dashcam...).
+- **Image**: a single photo or screenshot.
+Get duration, fps and resolution with ffprobe. If resolution is below 1080p and the request
+needs plates or fine detail, say once that the original file would give better results.
+
+## 3. Route the request (several can be combined)
+
+| request | media | do |
+|---|---|---|
+| image quality poor / "improve" | video | `video-enhancer` agent |
+| speed | traffic video | calibrate (§4) → `detect.py` → `render.py` → `traffic-results-analyst` agent |
+| distance | traffic video with calibration | `samples.csv` world_x/world_y (±10-20%) |
+| distance | other video / image | `detect_media.py` distance estimate (±30%; say so) |
+| general detection / counting | any | `detect_media.py MEDIA OUT` (video: one frame per second) |
+| specific object ("red car", "person with bag") | any | `detect_media.py --classes <coco names>`, then view the annotated image or crops to check the attribute |
+| make / model | any | crops from `detect_media.py` or `plates_sheet.png`; confidence high/medium/low with the visual cue |
+| licence plate | video | ask approval first → `render.py` output → `plate-reader` agent |
+| licence plate | image | ask approval first → crop the yellow plate, enlarge, read; `?` for unclear characters |
+
+Plates are personal data: always get explicit approval in the chat before reading them, keep
+them in local files, never look them up or send them anywhere.
+
+## 4. Calibrating a new traffic video (main session, needed for speed)
+1. Pick a steady reference frame; draw a 50 px grid on the road area at 2x zoom and view it once.
+2. Read two lane lines one lane apart and two dash starts on them; ask the user for the number of
+   lanes, and for any known distance (that turns ±20% into ±5%).
+3. Write `vehicle-speed/calibrations/<video>.json` like `IMG_0508.json`; set `kerb_x_m` from the
+   road edge (ask the user to mark non-road areas if unclear).
+4. Check: kerb at a whole number of lanes, stopped vehicles near 0 km/h.
+
+## 5. Token and speed rules
+- Run scripts and read their compact output; never Read a whole CSV, video or frame sequence.
+- View at most one composite image per step (grid, sheet, annotated frame).
+- Use the OpenVINO model (the scripts do this automatically); test on 2 s before long clips.
+
+## 6. Deliver
+Send the result files (annotated video/image, report) with SendUserFile when available,
+then a short summary: what was found, how reliable it is, what would improve it.
+
+## Recommended capture (tell the user when results are limited by the media)
+- Video: tripod or a steady rest, 4K or 1080p at 30-60 fps, 20+ seconds, the original file
+  (AirDrop / Google Drive / Files at "actual size"), road seen at an angle from above.
+- For speed: include a known distance (two poles, crosswalk stripes) and say the lane count.
+- For plates: vehicles within ~15 m, sun behind the camera, plate ≥80 px wide in the frame.
+- Image: highest resolution, no zoom-in screenshots, object filling ≥1/10 of the frame.

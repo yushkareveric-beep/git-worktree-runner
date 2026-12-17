@@ -18,9 +18,9 @@ settings.update({"sync": False})  # no analytics calls
 VIDEO_IN = sys.argv[1]
 OUT_PKL = sys.argv[2]
 REF_FRAME = int(sys.argv[3]) if len(sys.argv) > 3 else 282
-MODEL_PATH = "yolo26m.pt"
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "yolo26m.pt")
 # OpenVINO export runs ~3x faster on CPU than PyTorch; made once, then reused.
-OV_PATH = "yolo26m_openvino_model"
+OV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "yolo26m_openvino_model")
 if not os.path.isdir(OV_PATH):
     try:
         YOLO(MODEL_PATH).export(format="openvino", imgsz=1280, verbose=False)

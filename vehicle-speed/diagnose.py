@@ -66,7 +66,9 @@ if len(args) > 1:
     if detect:
         from ultralytics import YOLO, settings
         settings.update({"sync": False})
-        mp = "yolo26m_openvino_model" if os.path.isdir("yolo26m_openvino_model") else "yolo26m.pt"
+        here = os.path.dirname(os.path.abspath(__file__))
+        ov = os.path.join(here, "yolo26m_openvino_model")
+        mp = ov if os.path.isdir(ov) else os.path.join(here, "yolo26m.pt")
         m = YOLO(mp, task="detect")
         for name, fr in (("orig", a), ("enh ", b)):
             c = [r.boxes.conf.cpu().numpy() for r in
