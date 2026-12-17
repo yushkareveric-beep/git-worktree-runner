@@ -9,6 +9,7 @@ per field: label, value and an optional confidence score (%). Default fields
 (shown even when not given, as "לא זוהה"): יצרן, לוחית, דגם, צבע, שנתון, סוג כלי.
 If no colour is given it is estimated from the body pixels and marked "הערכה": in
 testing at night it was right for 2 of 5 cars, so give the colour you see whenever possible.
+Every card carries "- סודי -" (bold) at the top centre and a confidentiality notice at the bottom centre.
 """
 import argparse
 
@@ -20,6 +21,8 @@ FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 DEFAULT = ["יצרן", "לוחית", "דגם", "צבע", "שנתון", "סוג כלי"]
 W, H = 1200, 600
+SECRET = "-  סודי  -"
+NOTICE = "התוכן של המסמך מכיל מידע פרטי רגיש. אין להעבירו לגורם אחר, או לגורמי צד שלישי."
 
 ap = argparse.ArgumentParser()
 ap.add_argument("image")
@@ -124,5 +127,14 @@ for k in DEFAULT + [k for k in fields if k not in DEFAULT]:
         col = (90, 200, 120) if score.rstrip("%").isdigit() and int(score.rstrip("%")) >= 80 else (230, 190, 80)
         d.text((30, y + 4), score, font=fs, fill=col, anchor="la")
     y += 70
-card.save(a.out)
+# confidentiality bands: "- סודי -" bold at top centre, notice at bottom centre
+TOP, BOT = 56, 50
+out = Image.new("RGB", (W, H + TOP + BOT), (40, 10, 12))
+out.paste(card, (0, TOP))
+d = ImageDraw.Draw(out)
+d.text((W // 2, TOP // 2), SECRET, font=ImageFont.truetype(FONT_B, 34), fill=(255, 90, 90),
+       anchor="mm", direction="rtl")
+d.text((W // 2, H + TOP + BOT // 2), NOTICE, font=ImageFont.truetype(FONT, 20), fill=(235, 235, 235),
+       anchor="mm", direction="rtl")
+out.save(a.out)
 print(a.out, {k: v[0] for k, v in fields.items()})
