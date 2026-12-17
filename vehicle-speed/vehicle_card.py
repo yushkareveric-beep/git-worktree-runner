@@ -3,7 +3,8 @@
 
 Usage: vehicle_card.py IMAGE x1,y1,x2,y2 OUT.png [--field "label=value|score"] ...
 
-Right half: the vehicle cropped from the media. Left half: its data, one row
+Right half: the whole vehicle framed from the media and enhanced (enlarged,
+denoised, local contrast, sharpened). Left half: its data, one row
 per field: label, value and an optional confidence score (%). Default fields
 (shown even when not given, as "לא זוהה"): יצרן, לוחית, דגם, צבע, שנתון, סוג כלי.
 If no colour is given it is estimated from the body pixels and marked "הערכה": in
@@ -30,7 +31,30 @@ a = ap.parse_args()
 
 img = cv2.imread(a.image)
 x1, y1, x2, y2 = map(int, a.box.split(","))
-crop = img[y1:y2, x1:x2]
+crop = img[y1:y2, x1:x2]  # raw crop, used for the colour estimate
+
+
+def framed(img, box, margin=0.06):
+    """The whole vehicle with a small margin, clipped to the image."""
+    x1, y1, x2, y2 = box
+    mx, my = int((x2 - x1) * margin), int((y2 - y1) * margin)
+    h, w = img.shape[:2]
+    return img[max(y1 - my, 0):min(y2 + my, h), max(x1 - mx, 0):min(x2 + mx, w)]
+
+
+def enhance(c, target=560):
+    """Enlarge to the card size, then light denoise, local contrast and sharpening."""
+    s = target / max(c.shape[:2])
+    if s > 1:
+        c = cv2.resize(c, None, fx=s, fy=s, interpolation=cv2.INTER_LANCZOS4)
+    c = cv2.bilateralFilter(c, 5, 25, 5)
+    l, aa, bb = cv2.split(cv2.cvtColor(c, cv2.COLOR_BGR2LAB))
+    l = cv2.createCLAHE(2.0, (8, 8)).apply(l)
+    c = cv2.cvtColor(cv2.merge([l, aa, bb]), cv2.COLOR_LAB2BGR)
+    return cv2.addWeighted(c, 1.5, cv2.GaussianBlur(c, (0, 0), 1.5), -0.5, 0)
+
+
+view = enhance(framed(img, (x1, y1, x2, y2)))
 
 
 def body_colour(c, scene=None):
@@ -77,7 +101,7 @@ if fields["צבע"][0] == "לא זוהה":
 
 card = Image.new("RGB", (W, H), (24, 26, 30))
 # right half: the vehicle
-pic = Image.fromarray(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB))
+pic = Image.fromarray(cv2.cvtColor(view, cv2.COLOR_BGR2RGB))
 s = min((W // 2 - 40) / pic.width, (H - 110) / pic.height)
 pic = pic.resize((int(pic.width * s), int(pic.height * s)), Image.LANCZOS)
 px = W // 2 + (W // 2 - pic.width) // 2

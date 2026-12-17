@@ -19,10 +19,12 @@ Reply in Hebrew unless the user writes otherwise. Scripts live in `vehicle-speed
   otherwise mark it `?` or give the visual reading with lower confidence.
 - Vehicle card (rule): for EVERY vehicle identified, send one card made with
   `python3 vehicle-speed/vehicle_card.py MEDIA x1,y1,x2,y2 OUT.png --title "..." --field "יצרן=...|95%" ...`
-  Right half = the vehicle cropped from the media; left half = data. Default fields: יצרן, לוחית,
+  Right half = the whole vehicle framed tightly and enhanced (the script does it); left half = data. Default fields: יצרן, לוחית,
   דגם, צבע, שנתון, סוג כלי (unknown ones show "לא זוהה"). Give the colour you see (automatic
   colour is only a hint); year = the model generation's range unless a badge shows more. For a
   video, use the sharpest frame of the vehicle. Plates on the card only after the user approved.
+- When results are summarised in cards: send only the cards, with no tables or extra text
+  around them (at most one line saying the cards are attached).
 - Score guide: plate = share of characters certain (both agree) x clarity; make = logo visible 90-95,
   design cues only 50-80; model = 85-95 with clear design cues, generation/trim lower.
 
