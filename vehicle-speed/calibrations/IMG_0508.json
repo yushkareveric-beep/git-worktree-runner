@@ -1,0 +1,12 @@
+{
+  "video": "IMG_0508.mp4",
+  "ref_frame": 282,
+  "note": "Lane lines B (x=0) and A (x=lane_w) sampled at two dash starts 2 dash periods apart, in pixels of ref_frame. Right kerb = fence line, marked by the user; lies at 2 lanes.",
+  "src_px": [[32.5, 862.5], [263.4, 862.5], [445.5, 762.5], [282.5, 762.5]],
+  "lane_w_m": 3.3,
+  "dash_period_m": 4.5,
+  "kerb_x_m": 6.6,
+  "kerb_margin_m": 0.5,
+  "valid_along_m": [-15, 32],
+  "valid_left_m": -10
+}
