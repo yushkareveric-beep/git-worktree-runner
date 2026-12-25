@@ -127,7 +127,9 @@ ft, fl, fv, fs = (ImageFont.truetype(FONT_B, 34), ImageFont.truetype(FONT_B, 24)
 d.text((W - 30, 20), a.title, font=ft, fill=(255, 255, 255), anchor="ra", direction="rtl")
 # left half: data rows (right-aligned, RTL)
 y, right = 95, W // 2 - 30
-for k in DEFAULT + [k for k in fields if k not in DEFAULT]:
+order = DEFAULT + [k for k in fields if k not in DEFAULT]
+step = min(70, 480 // len(order))  # extra fields (speed, distance) fit in the same card
+for k in order:
     val, score = fields[k]
     d.text((right, y), k + ":", font=fl, fill=(150, 190, 255), anchor="ra", direction="rtl")
     d.text((right - 130, y), val, font=fv, fill=(255, 255, 255) if val != "לא זוהה" else (140, 140, 140),
@@ -135,7 +137,7 @@ for k in DEFAULT + [k for k in fields if k not in DEFAULT]:
     if score:
         col = (90, 200, 120) if score.rstrip("%").isdigit() and int(score.rstrip("%")) >= 80 else (230, 190, 80)
         d.text((30, y + 4), score, font=fs, fill=col, anchor="la")
-    y += 70
+    y += step
 # confidentiality bands: "- סודי -" bold at top centre, notice at bottom centre
 TOP, BOT = 56, 50
 out = Image.new("RGBA", (W, H + TOP + BOT), (0, 0, 0, 0))  # top band stays transparent
